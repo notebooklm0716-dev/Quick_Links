@@ -18,7 +18,7 @@
   input{font:inherit;}
   .hidden{display:none !important;}
 
-  .app{max-width:28rem; margin:0 auto; background:var(--card); border:1px solid var(--line);
+  .app{width:100%; max-width:28rem; margin:0 auto; background:var(--card); border:1px solid var(--line);
        border-radius:2.5rem; box-shadow:0 25px 50px rgba(0,0,0,.5); display:flex; flex-direction:column;
        min-height:85vh; overflow:hidden;}
   header{padding:20px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between;
@@ -116,6 +116,21 @@
                font-size:14px; font-weight:700; color:#fff; border:1px solid rgba(255,255,255,.1); text-align:center;}
   .toast-inner.ok{background:var(--green);} .toast-inner.err{background:var(--red);}
   svg{display:block;}
+
+  /* 狭い画面ではヘッダー周りを詰めて、横にはみ出さないようにする */
+  @media(max-width:380px){
+    header{padding:14px;}
+    .brand{gap:8px;}
+    .logo{width:34px; height:34px; border-radius:.8rem;}
+    h1{font-size:16px;}
+    .head-btns{gap:4px;}
+    .icon-btn{padding:8px;}
+    .add-btn{padding:8px;}
+    .avatar{width:30px; height:30px;}
+    .item-main{padding:13px;}
+    .list{padding:9px; gap:8px;}
+    footer{padding:12px; letter-spacing:.05em;}
+  }
 </style>
 
     <!-- PWA設定 -->
@@ -123,7 +138,7 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
     <link rel="icon" href="./favicon.ico" sizes="any">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#020617">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -224,11 +239,11 @@
     </div>
     <div class="data-grid">
       <button id="exportBtn" class="data-btn blue">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
         バックアップ保存
       </button>
       <label class="data-btn green">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
         JSONから復元
         <input id="importInput" type="file" accept=".json" class="hidden">
       </label>
@@ -449,6 +464,7 @@ onAuthStateChanged(auth, u => {
 
 // ---------- リスト操作 ----------
 els.list.addEventListener("click", async e => {
+  if (Date.now() < suppressClickUntil) return;
   const openBtn = e.target.closest("[data-open]");
   const editBtn = e.target.closest("[data-edit]");
   const delBtn = e.target.closest("[data-del]");
@@ -478,6 +494,24 @@ els.list.addEventListener("click", async e => {
 });
 
 els.search.addEventListener("input", () => { searchText = els.search.value; currentPage = 1; render(); });
+
+// ---------- 左右フリックでページ切替 ----------
+let touchStartX = 0, touchStartY = 0, suppressClickUntil = 0;
+els.main.addEventListener("touchstart", e => {
+  const t = e.changedTouches[0];
+  touchStartX = t.clientX; touchStartY = t.clientY;
+}, { passive: true });
+els.main.addEventListener("touchend", e => {
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchStartX;
+  const dy = t.clientY - touchStartY;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    suppressClickUntil = Date.now() + 400; // フリック直後のタップ誤爆を防ぐ
+    const totalPages = Math.max(1, Math.ceil(filteredLinks().length / ITEMS_PER_PAGE));
+    if (dx < 0 && currentPage < totalPages) { currentPage++; render(); }
+    if (dx > 0 && currentPage > 1) { currentPage--; render(); }
+  }
+}, { passive: true });
 els.prev.addEventListener("click", () => { if (currentPage > 1) { currentPage--; render(); } });
 els.next.addEventListener("click", () => { currentPage++; render(); });
 
