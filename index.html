@@ -515,6 +515,19 @@ els.main.addEventListener("touchend", e => {
 els.prev.addEventListener("click", () => { if (currentPage > 1) { currentPage--; render(); } });
 els.next.addEventListener("click", () => { currentPage++; render(); });
 
+// ---------- PC: キーボードの左右矢印キーでページ切替 ----------
+document.addEventListener("keydown", e => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  if (els.main.classList.contains("hidden")) return; // ログイン画面では無効
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA") return; // 入力中はカーソル移動を優先
+  if (!els.inputModal.classList.contains("hidden")) return;
+  if (!els.deleteModal.classList.contains("hidden")) return;
+  if (!els.settingsModal.classList.contains("hidden")) return;
+  if (e.key === "ArrowLeft") els.prev.click();
+  if (e.key === "ArrowRight") els.next.click();
+});
+
 // ---------- 追加・編集 ----------
 els.addBtn.addEventListener("click", () => {
   editingId = null;
