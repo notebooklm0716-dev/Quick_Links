@@ -1,32 +1,244 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quick Links - Cloud</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-   
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-    <style>
-        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-        .animate-in { animation: fade-in 200ms both; }
-        body { background-color: #020617; font-family: sans-serif; }
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quick Links - Cloud</title>
+<style>
+  :root{
+    --bg:#020617; --card:#0f172a; --card2:#1e293b; --line:#1e293b; --line2:#334155;
+    --text:#f1f5f9; --sub:#94a3b8; --dim:#64748b; --faint:#475569;
+    --blue:#2563eb; --blue2:#3b82f6; --link:#60a5fa; --red:#dc2626; --green:#059669;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  body{padding:8px;}
+  @media(min-width:640px){ body{padding:16px;} }
+  button{font:inherit; cursor:pointer; background:none; border:none; color:inherit;}
+  input{font:inherit;}
+  .hidden{display:none !important;}
+
+  .app{max-width:28rem; margin:0 auto; background:var(--card); border:1px solid var(--line);
+       border-radius:2.5rem; box-shadow:0 25px 50px rgba(0,0,0,.5); display:flex; flex-direction:column;
+       min-height:85vh; overflow:hidden;}
+  header{padding:20px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between;
+         align-items:center; background:rgba(15,23,42,.85); position:sticky; top:0; z-index:20;}
+  .brand{display:flex; align-items:center; gap:12px; min-width:0;}
+  .logo{width:40px; height:40px; flex:none; border-radius:1rem; display:flex; align-items:center; justify-content:center;
+        background:linear-gradient(135deg,#2563eb,#4338ca); color:#fff;}
+  h1{font-size:20px; font-weight:900; font-style:italic; text-transform:uppercase; letter-spacing:.02em; white-space:nowrap;}
+  .head-btns{display:flex; gap:8px; align-items:center;}
+  .icon-btn{padding:10px; border-radius:.75rem; color:var(--sub); transition:.15s;}
+  .icon-btn:hover{color:#fff; background:var(--card2);}
+  .add-btn{padding:10px; border-radius:.75rem; background:var(--blue); color:#fff; box-shadow:0 8px 16px rgba(0,0,0,.35);}
+  .add-btn:hover{background:#3b82f6;}
+  .add-btn:active{transform:scale(.95);}
+  .avatar{width:36px; height:36px; border-radius:9999px; border:2px solid var(--line2); object-fit:cover;}
+
+  .search-wrap{padding:12px 12px 0;}
+  .search{width:100%; padding:10px 14px; background:#020617; border:1px solid var(--line2); border-radius:.75rem;
+          font-size:14px; color:#fff; outline:none;}
+  .search:focus{border-color:var(--blue2);}
+
+  .list{flex:1; padding:12px; display:flex; flex-direction:column; gap:10px; overflow-y:auto;}
+  .empty{text-align:center; padding:80px 10px; color:var(--faint); font-weight:700;
+         text-transform:uppercase; letter-spacing:.2em; font-size:13px; line-height:2;}
+  .empty .small{text-transform:none; letter-spacing:0; font-size:12px; font-weight:400;}
+  .item{display:flex; align-items:center; background:rgba(30,41,59,.3); border:1px solid rgba(51,65,85,.3);
+        border-radius:1.5rem;}
+  .item-main{flex:1; padding:16px; text-align:left; overflow:hidden;}
+  .item-title{font-size:14px; font-weight:700; color:var(--link); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .item:hover .item-title{color:#93c5fd;}
+  .item-url{font-size:9px; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+            font-family:ui-monospace,monospace; margin-top:2px;}
+  .item-count{font-size:9px; color:var(--dim); margin-top:3px;}
+  .item-btns{display:flex; padding-right:12px; gap:4px;}
+  .item-btns .icon-btn{padding:10px;}
+
+  .pager{padding:20px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center;
+         background:rgba(2,6,23,.2);}
+  .pager span{font-size:10px; font-weight:900; color:#475569; text-transform:uppercase;}
+  .pager button{padding:8px; color:var(--sub);}
+  .pager button:disabled{opacity:.1; cursor:default;}
+
+  footer{padding:16px; background:rgba(2,6,23,.5); border-top:1px solid var(--line);
+         font-size:9px; color:#334155; display:flex; justify-content:space-between; gap:8px;
+         font-family:ui-monospace,monospace; font-weight:700; font-style:italic;
+         text-transform:uppercase; letter-spacing:.15em;}
+  footer .who{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-transform:none; letter-spacing:0; font-style:normal;}
+
+  /* ログイン画面 */
+  .login{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:32px 24px; text-align:center;}
+  .login p{font-size:13px; color:var(--sub); line-height:1.9;}
+  .google-btn{display:flex; align-items:center; gap:12px; background:#fff; color:#1f2937; font-weight:700; font-size:14px;
+              padding:12px 22px; border-radius:9999px; box-shadow:0 8px 20px rgba(0,0,0,.4); transition:.15s;}
+  .google-btn:hover{background:#f1f5f9;}
+  .google-btn:active{transform:scale(.97);}
+  .spinner{width:40px; height:40px; border:4px solid var(--blue2); border-top-color:transparent; border-radius:9999px;
+           animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .connecting{color:var(--blue2); font-size:12px; font-weight:700; letter-spacing:.2em; animation:pulse 1.2s ease-in-out infinite;}
+  @keyframes pulse{50%{opacity:.4;}}
+
+  /* モーダル */
+  .overlay{position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center;
+           background:rgba(0,0,0,.85); padding:16px;}
+  .modal{background:var(--card); border:1px solid var(--line2); border-radius:1.5rem; width:100%; max-width:24rem;
+         box-shadow:0 25px 50px rgba(0,0,0,.6); overflow:hidden;}
+  .modal-head{padding:20px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center;
+              font-weight:700; color:var(--text);}
+  .modal-head.blue{font-weight:900; color:var(--link);}
+  .modal-body{padding:24px; display:flex; flex-direction:column; gap:16px;}
+  .modal-foot{padding:20px; display:flex; justify-content:flex-end; gap:12px; background:rgba(2,6,23,.3);}
+  .field{width:100%; padding:12px 16px; background:#020617; border:1px solid var(--line2); border-radius:.75rem;
+         font-size:14px; color:#fff; outline:none;}
+  .field.mono{font-family:ui-monospace,monospace;}
+  .field:focus{border-color:var(--blue2);}
+  .btn{padding:10px 28px; border-radius:.75rem; font-size:14px; font-weight:700;}
+  .btn-primary{background:var(--blue); color:#fff; box-shadow:0 8px 16px rgba(0,0,0,.35);}
+  .btn-primary:active{transform:scale(.95);}
+  .btn-ghost{padding:10px 16px; color:var(--dim); font-size:14px; font-weight:700;}
+  .btn-danger{background:var(--red); color:#fff; flex:1; padding:12px; border-radius:.75rem; font-size:12px; font-weight:700;}
+  .btn-cancel{flex:1; padding:12px; color:var(--dim); font-size:12px; font-weight:700;}
+  .data-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:28px; background:rgba(2,6,23,.2);}
+  .data-btn{display:flex; flex-direction:column; align-items:center; gap:12px; padding:24px 8px; border:1px solid var(--line);
+            border-radius:1rem; font-size:12px; font-weight:700; transition:.15s; cursor:pointer; text-align:center;}
+  .data-btn:hover{background:var(--card2);}
+  .data-btn.blue{color:var(--link);} .data-btn.green{color:#34d399;} .data-btn.red{color:#f87171;}
+  .data-note{padding:0 24px 24px; font-size:10px; color:var(--dim); text-align:center; line-height:1.8;}
+  .acct{padding:16px 24px; border-bottom:1px solid var(--line); font-size:12px; color:var(--sub);
+        display:flex; align-items:center; gap:12px; overflow:hidden;}
+  .acct .mail{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+  /* トースト */
+  .toast{position:fixed; bottom:40px; left:50%; transform:translateX(-50%); z-index:100; padding:0 16px; width:max-content; max-width:92vw;}
+  .toast-inner{padding:12px 24px; border-radius:1rem; box-shadow:0 20px 40px rgba(0,0,0,.5); display:flex; align-items:center; gap:8px;
+               font-size:14px; font-weight:700; color:#fff; border:1px solid rgba(255,255,255,.1); text-align:center;}
+  .toast-inner.ok{background:var(--green);} .toast-inner.err{background:var(--red);}
+  svg{display:block;}
+</style>
 </head>
 <body>
-    <div id="root"></div>
-    <script type="text/babel">
-        const { useState, useEffect, useCallback } = React;
 
-        // === Firebase設定（最新のものに更新）===
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+      </div>
+      <h1>Quick Links</h1>
+    </div>
+    <div class="head-btns">
+      <img id="avatar" class="avatar hidden" alt="">
+      <button id="settingsBtn" class="icon-btn hidden" title="データ管理" aria-label="データ管理">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+      </button>
+      <button id="addBtn" class="add-btn hidden" title="新規追加" aria-label="新規追加">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 読み込み中 -->
+  <div id="loadingView" class="login">
+    <div class="spinner"></div>
+    <p class="connecting">CONNECTING...</p>
+  </div>
+
+  <!-- ログイン画面 -->
+  <div id="loginView" class="login hidden">
+    <p>登録したリンクは、あなたの Google アカウントに<br>紐づけて Firebase に保存されます。<br>どの端末でも、同じアカウントでログインすれば<br>同じリンク集が開きます。</p>
+    <button id="loginBtn" class="google-btn">
+      <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+      Google でログイン
+    </button>
+    <p id="loginError" class="hidden" style="color:#f87171; font-size:12px; max-width:22rem;"></p>
+  </div>
+
+  <!-- 本体 -->
+  <div id="mainView" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+    <div class="search-wrap">
+      <input id="searchInput" class="search" type="search" placeholder="リンクを検索（タイトル・URL）">
+    </div>
+    <div id="listEl" class="list"></div>
+    <div id="pagerEl" class="pager hidden">
+      <button id="prevBtn" aria-label="前のページ"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg></button>
+      <span id="pageInfo"></span>
+      <button id="nextBtn" aria-label="次のページ"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+  </div>
+
+  <footer>
+    <span id="statusText">Status: ---</span>
+    <span id="whoText" class="who"></span>
+  </footer>
+</div>
+
+<!-- 追加・編集モーダル -->
+<div id="inputModal" class="overlay hidden">
+  <div class="modal">
+    <div class="modal-head blue"><span id="inputModalTitle">新規追加</span></div>
+    <div class="modal-body">
+      <input id="titleInput" class="field" type="text" placeholder="サイト名">
+      <input id="urlInput" class="field mono" type="text" placeholder="https://...">
+    </div>
+    <div class="modal-foot">
+      <button id="inputCancel" class="btn-ghost">戻る</button>
+      <button id="inputSave" class="btn btn-primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 削除確認モーダル -->
+<div id="deleteModal" class="overlay hidden">
+  <div class="modal" style="max-width:20rem; border-radius:2.5rem; padding:32px; text-align:center;">
+    <p style="font-weight:700; margin-bottom:32px;">削除してもよろしいですか？</p>
+    <div style="display:flex; gap:12px;">
+      <button id="deleteCancel" class="btn-cancel">戻る</button>
+      <button id="deleteOk" class="btn-danger">削除する</button>
+    </div>
+  </div>
+</div>
+
+<!-- データ管理モーダル -->
+<div id="settingsModal" class="overlay hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <span>データ管理</span>
+      <button id="settingsClose" class="icon-btn" aria-label="閉じる"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="acct">
+      <img id="acctAvatar" class="avatar" alt="">
+      <div class="mail"><div id="acctName" style="font-weight:700; color:var(--text);"></div><div id="acctMail"></div></div>
+    </div>
+    <div class="data-grid">
+      <button id="exportBtn" class="data-btn blue">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        バックアップ保存
+      </button>
+      <label class="data-btn green">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        JSONから復元
+        <input id="importInput" type="file" accept=".json" class="hidden">
+      </label>
+      <button id="logoutBtn" class="data-btn red" style="grid-column:1 / -1; flex-direction:row; justify-content:center; padding:16px 8px;">
+        ログアウト
+      </button>
+    </div>
+    <div class="data-note">復元すると現在のリンクは、バックアップの内容で上書きされます。<br>保存先: Firebase（あなたのアカウント専用の場所）</div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"><div id="toastInner" class="toast-inner ok"></div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, doc, onSnapshot, setDoc }
+  from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+// === Firebase設定（プロジェクト quick-links-4ac3b）===
 const firebaseConfig = {
   apiKey: "AIzaSyBNRwcy2F7TS5AEASmVJ9UoDyKhrI69UWo",
   authDomain: "quick-links-4ac3b.firebaseapp.com",
@@ -35,309 +247,317 @@ const firebaseConfig = {
   messagingSenderId: "143584041627",
   appId: "1:143584041627:web:9a84887fff7a895aa4c43e"
 };
+const APP_ID = "link-manager-app"; // 保存パスの名前（旧版と同一）
 
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        const auth = firebase.auth();
-        const db = firebase.firestore();
-        const appId = 'link-manager-app';
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-        const Icon = ({ name, size = 16, className = "" }) => (
-            <i data-lucide={name} style={{ width: size, height: size }} className={className}></i>
-        );
+// ---------- 状態 ----------
+let user = null;
+let links = [];
+let currentPage = 1;
+let searchText = "";
+let editingId = null;
+let deletingId = null;
+let unsubscribe = null;
+const ITEMS_PER_PAGE = 10;
 
-        const Toast = ({ message, type, onClose }) => {
-            useEffect(() => {
-                if (message) {
-                    const timer = setTimeout(onClose, 3000);
-                    return () => clearTimeout(timer);
-                }
-            }, [message, onClose]);
-            if (!message) return null;
-            return (
-                <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[100] animate-in text-center px-4">
-                    <div className={`px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-2 text-sm font-bold text-white border border-white/10 ${type === 'error' ? 'bg-red-600' : 'bg-emerald-600'}`}>
-                        {message}
-                    </div>
-                </div>
-            );
-        };
+// ---------- 要素 ----------
+const $ = id => document.getElementById(id);
+const els = {
+  loading: $("loadingView"), login: $("loginView"), main: $("mainView"),
+  loginBtn: $("loginBtn"), loginError: $("loginError"),
+  avatar: $("avatar"), settingsBtn: $("settingsBtn"), addBtn: $("addBtn"),
+  search: $("searchInput"), list: $("listEl"), pager: $("pagerEl"),
+  prev: $("prevBtn"), next: $("nextBtn"), pageInfo: $("pageInfo"),
+  status: $("statusText"), who: $("whoText"),
+  inputModal: $("inputModal"), inputTitle: $("inputModalTitle"),
+  title: $("titleInput"), url: $("urlInput"),
+  deleteModal: $("deleteModal"),
+  settingsModal: $("settingsModal"), acctAvatar: $("acctAvatar"),
+  acctName: $("acctName"), acctMail: $("acctMail"),
+  import: $("importInput"), toast: $("toast"), toastInner: $("toastInner"),
+};
 
-        // データ管理モーダル（バックアップ・復元）
-        const SettingsModal = ({ isOpen, onClose, onExport, onImport }) => {
-            if (!isOpen) return null;
-            return (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
-                    <div className="bg-slate-900 rounded-3xl w-full max-w-sm border border-slate-700 animate-in overflow-hidden shadow-2xl">
-                        <div className="p-5 border-b border-slate-800 flex justify-between items-center">
-                            <h3 className="font-bold text-slate-100 flex items-center gap-2">
-                                <Icon name="database" size={20} /> データ管理
-                            </h3>
-                            <button onClick={onClose} className="text-slate-500 hover:text-white">
-                                <Icon name="x" size={24} />
-                            </button>
-                        </div>
-                        <div className="p-8 grid grid-cols-2 gap-4 bg-slate-950/20">
-                            <button onClick={onExport} className="flex flex-col items-center gap-3 p-6 border border-slate-800 rounded-2xl hover:bg-slate-800 transition text-blue-400 group">
-                                <Icon name="download" size={32} className="group-hover:scale-110 transition-transform" />
-                                <span className="text-xs font-bold">バックアップ保存</span>
-                            </button>
-                            <label className="flex flex-col items-center gap-3 p-6 border border-slate-800 rounded-2xl hover:bg-slate-800 transition text-emerald-400 cursor-pointer group">
-                                <Icon name="upload" size={32} className="group-hover:scale-110 transition-transform" />
-                                <span className="text-xs font-bold">JSONから復元</span>
-                                <input type="file" className="hidden" accept=".json" onChange={onImport} />
-                            </label>
-                        </div>
-                        <div className="px-6 pb-6 text-[10px] text-slate-500 text-center">
-                            AndroidではJSON復元をおすすめします
-                        </div>
-                    </div>
-                </div>
-            );
-        };
+let toastTimer = null;
+function showToast(message, type = "ok") {
+  els.toastInner.textContent = message;
+  els.toastInner.className = "toast-inner " + (type === "error" ? "err" : "ok");
+  els.toast.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 3000);
+}
 
-        const InputModal = ({ isOpen, type, initialData, onSave, onCancel }) => {
-            const [form, setForm] = useState({ title: '', url: '' });
-            useEffect(() => {
-                if (isOpen) setForm(initialData || { title: '', url: 'https://' });
-            }, [isOpen, initialData]);
-            if (!isOpen) return null;
-            return (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-                    <div className="bg-slate-900 rounded-3xl w-full max-w-sm border border-slate-700 shadow-2xl animate-in">
-                        <div className="p-5 border-b border-slate-800 font-black text-blue-400 flex items-center gap-2">
-                            <Icon name={type === 'add' ? 'plus-circle' : 'edit-3'} size={20} />
-                            {type === 'add' ? '新規追加' : '編集'}
-                        </div>
-                        <div className="p-6 space-y-4">
-                            <input type="text" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:border-blue-500 outline-none" placeholder="サイト名" />
-                            <input type="text" value={form.url} onChange={e => setForm({...form, url: e.target.value})} className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-sm font-mono text-white focus:border-blue-500 outline-none" placeholder="https://..." />
-                        </div>
-                        <div className="p-5 flex justify-end gap-3 bg-slate-950/30">
-                            <button onClick={onCancel} className="px-5 py-2 text-sm text-slate-500 font-bold">戻る</button>
-                            <button onClick={() => onSave(form)} className="px-8 py-2 bg-blue-600 text-white rounded-xl text-sm font-bold shadow-lg active:scale-95 transition">保存</button>
-                        </div>
-                    </div>
-                </div>
-            );
-        };
+function showView(name) {
+  els.loading.classList.toggle("hidden", name !== "loading");
+  els.login.classList.toggle("hidden", name !== "login");
+  els.main.classList.toggle("hidden", name !== "main");
+  const loggedIn = name === "main";
+  els.settingsBtn.classList.toggle("hidden", !loggedIn);
+  els.addBtn.classList.toggle("hidden", !loggedIn);
+  els.avatar.classList.toggle("hidden", !loggedIn || !(user && user.photoURL));
+}
 
-        function App() {
-            const ITEMS_PER_PAGE = 10;
-            const [user, setUser] = useState(null);
-            const [links, setLinks] = useState([]);
-            const [loading, setLoading] = useState(true);
-            const [modalState, setModalState] = useState({ type: null, data: null });
-            const [toast, setToast] = useState({ message: null, type: 'success' });
-            const [currentPage, setCurrentPage] = useState(1);
+function docRef() {
+  return doc(db, "artifacts", APP_ID, "users", user.uid, "settings", "linkData");
+}
 
-            useEffect(() => {
-                const trigger = () => { if (window.lucide) window.lucide.createIcons(); };
-                trigger();
-                const timers = [100, 500, 2000].map(ms => setTimeout(trigger, ms));
-                return () => timers.forEach(clearTimeout);
-            }, [links, modalState.type, currentPage, loading]);
+async function syncToCloud() {
+  if (!user) return;
+  try {
+    await setDoc(docRef(), { links }, { merge: true });
+    els.status.textContent = "Status: Cloud Sync";
+  } catch (err) {
+    console.error("Firestore save error:", err);
+    els.status.textContent = "Status: Sync Error";
+    if (err.code === "permission-denied") {
+      showToast("保存が拒否されました。Firestoreのルール設定が必要です", "error");
+    } else {
+      showToast("同期エラー: " + (err.code || err.message), "error");
+    }
+  }
+}
 
-            const syncToCloud = useCallback(async (newLinks) => {
-                if (!user) return;
-                try {
-                    await db.doc(`artifacts/${appId}/users/${user.uid}/settings/linkData`).set({ links: newLinks }, { merge: true });
-                } catch (err) { 
-                    setToast({ message: "同期エラー", type: "error" }); 
-                }
-            }, [user]);
+// ---------- 描画 ----------
+function filteredLinks() {
+  const q = searchText.trim().toLowerCase();
+  if (!q) return links;
+  return links.filter(l =>
+    (l.title || "").toLowerCase().includes(q) ||
+    (l.url || "").toLowerCase().includes(q));
+}
 
-            // 認証（少し強化）
-            useEffect(() => {
-                const unsubscribe = auth.onAuthStateChanged(u => {
-                    if (u) {
-                        setUser(u);
-                    } else {
-                        auth.signInAnonymously().catch(err => {
-                            console.error("Auth Error:", err);
-                            setToast({ message: "認証エラー: Firebase設定を確認してください", type: "error" });
-                            setLoading(false);
-                        });
-                    }
-                });
-                return unsubscribe;
-            }, []);
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
 
-            // Firestore監視
-            useEffect(() => {
-                if (!user) return;
-                return db.doc(`artifacts/${appId}/users/${user.uid}/settings/linkData`).onSnapshot(
-                    snap => {
-                        if (snap.exists) {
-                            setLinks(snap.data()?.links || []);
-                        } else {
-                            const init = [{id: 1, title: 'Google', url: 'https://google.com'}];
-                            setLinks(init);
-                            syncToCloud(init);
-                        }
-                        setLoading(false);
-                    },
-                    err => {
-                        console.error("Firestore Error:", err);
-                        setLoading(false);
-                    }
-                );
-            }, [user, syncToCloud]);
+function render() {
+  const shown = filteredLinks();
+  const totalPages = Math.max(1, Math.ceil(shown.length / ITEMS_PER_PAGE));
+  if (currentPage > totalPages) currentPage = totalPages;
+  const pageItems = shown.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
-            // バックアップ
-            const handleExport = () => {
-                const date = new Date().toISOString().slice(0,16).replace(/[:T]/g, '-');
-                const blob = new Blob([JSON.stringify(links, null, 2)], { type: "application/json" });
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = `quick_links_backup_${date}.json`;
-                a.click();
-                setToast({ message: "バックアップを保存しました", type: "success" });
-            };
+  if (shown.length === 0) {
+    els.list.innerHTML = `<div class="empty">${links.length === 0 ? "No Links" : "見つかりません"}<br>` +
+      (links.length === 0 ? `<span class="small">右上の ＋ から追加するか、<br>データ管理からバックアップJSONを復元してください</span>` : "") +
+      `</div>`;
+  } else {
+    els.list.innerHTML = pageItems.map(l => `
+      <div class="item">
+        <button class="item-main" data-open="${l.id}">
+          <div class="item-title">${esc(l.title)}</div>
+          <div class="item-url">${esc(l.url)}</div>
+          ${l.usageCount ? `<div class="item-count">開いた回数: ${l.usageCount}</div>` : ""}
+        </button>
+        <div class="item-btns">
+          <button class="icon-btn" data-edit="${l.id}" title="編集" aria-label="編集">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+          </button>
+          <button class="icon-btn" data-del="${l.id}" title="削除" aria-label="削除">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6"/></svg>
+          </button>
+        </div>
+      </div>`).join("");
+  }
 
-            // 復元
-            const handleImport = (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-                if (!confirm("現在のリンクをすべて上書きして復元しますか？")) return;
+  els.pager.classList.toggle("hidden", totalPages <= 1);
+  els.pageInfo.textContent = currentPage + " / " + totalPages;
+  els.prev.disabled = currentPage === 1;
+  els.next.disabled = currentPage === totalPages;
+}
 
-                const reader = new FileReader();
-                reader.onload = async (ev) => {
-                    try {
-                        const imported = JSON.parse(ev.target.result);
-                        if (Array.isArray(imported)) {
-                            setLinks(imported);
-                            await syncToCloud(imported);
-                            setCurrentPage(1);
-                            setModalState({ type: null });
-                            setToast({ message: "JSONから復元しました", type: "success" });
-                        } else {
-                            setToast({ message: "ファイル形式が不正です", type: "error" });
-                        }
-                    } catch {
-                        setToast({ message: "JSONの読み込みに失敗しました", type: "error" });
-                    }
-                };
-                reader.readAsText(file);
-            };
+// ---------- 認証 ----------
+getRedirectResult(auth).catch(err => {
+  console.error("Redirect login error:", err);
+  showLoginError(err);
+});
 
-            const handleSave = async (formData) => {
-                if (!formData.title.trim() || !formData.url.trim()) return setToast({ message: "未入力です", type: "error" });
-                const isAdd = modalState.type === 'add';
-                const newLinks = isAdd
-                    ? [...links, { id: Date.now(), ...formData }]
-                    : links.map(l => l.id === modalState.data?.id ? { ...l, ...formData } : l);
-               
-                setLinks(newLinks);
-                await syncToCloud(newLinks);
-                setModalState({ type: null, data: null });
-                setToast({ message: isAdd ? "追加しました" : "更新しました" });
-            };
+function showLoginError(err) {
+  let msg = "ログインエラー: " + (err.code || err.message);
+  if (err.code === "auth/operation-not-allowed") {
+    msg = "Firebase側でGoogleログインがまだ有効になっていません。コンソールの Authentication → ログイン方法 で「Google」を有効にしてください。";
+  } else if (err.code === "auth/unauthorized-domain") {
+    msg = "このドメインが承認されていません。Firebaseコンソールの Authentication → 設定 → 承認済みドメイン を確認してください。";
+  }
+  els.loginError.textContent = msg;
+  els.loginError.classList.remove("hidden");
+}
 
-            const handleDelete = async () => {
-                const newLinks = links.filter(l => l.id !== modalState.data.id);
-                setLinks(newLinks);
-                await syncToCloud(newLinks);
-                setModalState({ type: null, data: null });
-                setToast({ message: "削除しました" });
-            };
+els.loginBtn.addEventListener("click", async () => {
+  els.loginError.classList.add("hidden");
+  const provider = new GoogleAuthProvider();
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (err) {
+    // ポップアップがブロックされた環境ではリダイレクト方式に切り替える
+    if (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request") {
+      try { await signInWithRedirect(auth, provider); return; } catch (e) { showLoginError(e); return; }
+    }
+    if (err.code !== "auth/popup-closed-by-user") showLoginError(err);
+  }
+});
 
-            const totalPages = Math.ceil(links.length / ITEMS_PER_PAGE);
-            const displayedLinks = links.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+onAuthStateChanged(auth, u => {
+  user = u;
+  if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+  if (!u) {
+    links = [];
+    els.status.textContent = "Status: Not Logged In";
+    els.who.textContent = "";
+    showView("login");
+    return;
+  }
+  // ログイン済み
+  if (u.photoURL) els.avatar.src = u.photoURL;
+  els.acctAvatar.src = u.photoURL || "";
+  els.acctName.textContent = u.displayName || "";
+  els.acctMail.textContent = u.email || "";
+  els.who.textContent = u.email || "";
+  els.status.textContent = "Status: Connecting...";
+  showView("main");
+  render();
 
-            if (loading) return (
-                <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-blue-500 gap-4">
-                    <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                    <p className="text-xs font-bold tracking-widest animate-pulse">CONNECTING...</p>
-                </div>
-            );
+  unsubscribe = onSnapshot(docRef(),
+    snap => {
+      links = snap.exists() ? (snap.data().links || []) : [];
+      els.status.textContent = "Status: Cloud Sync";
+      render();
+    },
+    err => {
+      console.error("Firestore read error:", err);
+      els.status.textContent = "Status: Read Error";
+      if (err.code === "permission-denied") {
+        showToast("読み込みが拒否されました。Firestoreのルール設定が必要です", "error");
+      } else {
+        showToast("読み込みエラー: " + (err.code || err.message), "error");
+      }
+    });
+});
 
-            return (
-                <div className="min-h-screen bg-slate-950 text-slate-100 p-2 sm:p-4">
-                    <div className="max-w-md mx-auto bg-slate-900 rounded-[2.5rem] shadow-2xl flex flex-col min-h-[85vh] border border-slate-800 overflow-hidden relative">
-                        <header className="p-5 bg-slate-900/80 backdrop-blur-xl border-b border-slate-800 flex justify-between items-center sticky top-0 z-20">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl flex items-center justify-center">
-                                    <Icon name="zap" className="text-white" size={24} />
-                                </div>
-                                <h1 className="font-black text-xl italic uppercase">Quick Links</h1>
-                            </div>
-                            <div className="flex gap-2">
-                                <button onClick={() => setModalState({ type: 'settings' })} className="p-2.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition">
-                                    <Icon name="database" size={20} />
-                                </button>
-                                <button onClick={() => setModalState({ type: 'add' })} className="bg-blue-600 hover:bg-blue-500 p-2.5 rounded-xl text-white shadow-lg active:scale-95 transition">
-                                    <Icon name="plus" size={24} />
-                                </button>
-                            </div>
-                        </header>
+// ---------- リスト操作 ----------
+els.list.addEventListener("click", async e => {
+  const openBtn = e.target.closest("[data-open]");
+  const editBtn = e.target.closest("[data-edit]");
+  const delBtn = e.target.closest("[data-del]");
+  if (editBtn) {
+    const l = links.find(x => String(x.id) === editBtn.dataset.edit);
+    if (!l) return;
+    editingId = l.id;
+    els.inputTitle.textContent = "編集";
+    els.title.value = l.title || "";
+    els.url.value = l.url || "";
+    els.inputModal.classList.remove("hidden");
+    return;
+  }
+  if (delBtn) {
+    deletingId = delBtn.dataset.del;
+    els.deleteModal.classList.remove("hidden");
+    return;
+  }
+  if (openBtn) {
+    const l = links.find(x => String(x.id) === openBtn.dataset.open);
+    if (!l) return;
+    l.usageCount = (l.usageCount || 0) + 1;
+    render();
+    syncToCloud(); // 回数の保存（失敗しても開く動作は止めない）
+    window.open(l.url, "_blank", "noopener");
+  }
+});
 
-                        <div className="flex-1 p-3 space-y-2.5 custom-scrollbar overflow-y-auto">
-                            {displayedLinks.length === 0 ? (
-                                <div className="text-center py-20 opacity-20 font-bold uppercase tracking-widest">No Links</div>
-                            ) : (
-                                displayedLinks.map(link => (
-                                    <div key={link.id} className="flex items-center bg-slate-800/30 border border-slate-700/30 rounded-[1.5rem] group animate-in">
-                                        <button onClick={() => window.open(link.url, '_blank')} className="flex-1 p-4 text-left overflow-hidden">
-                                            <div className="text-sm font-bold text-blue-400 truncate group-hover:text-blue-300 transition-colors">{link.title}</div>
-                                            <div className="text-[9px] text-slate-600 truncate font-mono mt-0.5">{link.url}</div>
-                                        </button>
-                                        <div className="flex pr-3 gap-1">
-                                            <button onClick={() => setModalState({ type: 'edit', data: link })} className="p-2.5 text-slate-500 hover:text-blue-400 transition"><Icon name="edit-2" size={18} /></button>
-                                            <button onClick={() => setModalState({ type: 'delete', data: link })} className="p-2.5 text-slate-500 hover:text-red-400 transition"><Icon name="trash-2" size={18} /></button>
-                                        </div>
-                                    </div>
-                                ))
-                            )}
-                        </div>
+els.search.addEventListener("input", () => { searchText = els.search.value; currentPage = 1; render(); });
+els.prev.addEventListener("click", () => { if (currentPage > 1) { currentPage--; render(); } });
+els.next.addEventListener("click", () => { currentPage++; render(); });
 
-                        {totalPages > 1 && (
-                            <div className="p-5 border-t border-slate-800 flex justify-between items-center bg-slate-950/20">
-                                <button disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)} className="p-2 disabled:opacity-5 text-slate-400 transition"><Icon name="chevron-left" size={28} /></button>
-                                <span className="text-[10px] font-black text-slate-600 uppercase">{currentPage} / {totalPages}</span>
-                                <button disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)} className="p-2 disabled:opacity-5 text-slate-400 transition"><Icon name="chevron-right" size={28} /></button>
-                            </div>
-                        )}
+// ---------- 追加・編集 ----------
+els.addBtn.addEventListener("click", () => {
+  editingId = null;
+  els.inputTitle.textContent = "新規追加";
+  els.title.value = "";
+  els.url.value = "https://";
+  els.inputModal.classList.remove("hidden");
+});
+$("inputCancel").addEventListener("click", () => els.inputModal.classList.add("hidden"));
+$("inputSave").addEventListener("click", async () => {
+  const title = els.title.value.trim();
+  const url = els.url.value.trim();
+  if (!title || !url) { showToast("未入力です", "error"); return; }
+  if (editingId === null) {
+    links = [...links, { id: Date.now(), title, url, usageCount: 0 }];
+    showToast("追加しました");
+  } else {
+    links = links.map(l => l.id === editingId ? { ...l, title, url } : l);
+    showToast("更新しました");
+  }
+  els.inputModal.classList.add("hidden");
+  render();
+  await syncToCloud();
+});
 
-                        <footer className="p-4 bg-slate-950/50 border-t border-slate-800 text-[9px] text-slate-700 flex justify-between font-mono font-bold italic uppercase tracking-widest">
-                            <span>Status: Cloud Sync</span>
-                            <span className="opacity-30">{user?.uid?.slice(0, 10) || ''}</span>
-                        </footer>
-                    </div>
+// ---------- 削除 ----------
+$("deleteCancel").addEventListener("click", () => els.deleteModal.classList.add("hidden"));
+$("deleteOk").addEventListener("click", async () => {
+  links = links.filter(l => String(l.id) !== String(deletingId));
+  els.deleteModal.classList.add("hidden");
+  render();
+  await syncToCloud();
+  showToast("削除しました");
+});
 
-                    <InputModal
-                        isOpen={modalState.type === 'add' || modalState.type === 'edit'}
-                        type={modalState.type}
-                        initialData={modalState.data}
-                        onSave={handleSave}
-                        onCancel={() => setModalState({ type: null, data: null })}
-                    />
+// ---------- データ管理 ----------
+els.settingsBtn.addEventListener("click", () => els.settingsModal.classList.remove("hidden"));
+$("settingsClose").addEventListener("click", () => els.settingsModal.classList.add("hidden"));
+$("logoutBtn").addEventListener("click", async () => {
+  els.settingsModal.classList.add("hidden");
+  await signOut(auth);
+  showToast("ログアウトしました");
+});
 
-                    {modalState.type === 'delete' && (
-                        <div className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4">
-                            <div className="bg-slate-900 border border-slate-700 p-8 rounded-[2.5rem] w-full max-w-xs animate-in text-center shadow-2xl">
-                                <p className="text-white font-bold mb-8">削除してもよろしいですか？</p>
-                                <div className="flex gap-3">
-                                    <button onClick={() => setModalState({ type: null })} className="flex-1 py-3 text-xs text-slate-500 font-bold">戻る</button>
-                                    <button onClick={handleDelete} className="flex-1 py-3 bg-red-600 text-white rounded-xl text-xs font-bold">削除する</button>
-                                </div>
-                            </div>
-                        </div>
-                    )}
+$("exportBtn").addEventListener("click", () => {
+  const date = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+  const blob = new Blob([JSON.stringify(links, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `quick_links_backup_${date}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("バックアップを保存しました");
+});
 
-                    <SettingsModal
-                        isOpen={modalState.type === 'settings'}
-                        onClose={() => setModalState({ type: null })}
-                        onExport={handleExport}
-                        onImport={handleImport}
-                    />
+els.import.addEventListener("change", () => {
+  const file = els.import.files[0];
+  els.import.value = "";
+  if (!file) return;
+  if (!confirm("現在のリンクをすべて上書きして復元しますか？")) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const imported = JSON.parse(reader.result);
+      if (!Array.isArray(imported)) throw new Error("not an array");
+      links = imported
+        .filter(l => l && typeof l.title === "string" && typeof l.url === "string")
+        .map(l => ({
+          id: l.id ?? Date.now() + Math.floor(Math.random() * 100000),
+          title: l.title, url: l.url,
+          usageCount: typeof l.usageCount === "number" ? l.usageCount : 0,
+        }));
+      currentPage = 1;
+      els.settingsModal.classList.add("hidden");
+      render();
+      await syncToCloud();
+      showToast(`JSONから復元しました（${links.length}件）`);
+    } catch {
+      showToast("JSONの読み込みに失敗しました", "error");
+    }
+  };
+  reader.readAsText(file);
+});
 
-                    <Toast message={toast.message} onClose={() => setToast({ message: null })} />
-                </div>
-            );
-        }
-
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
-    </script>
+// モーダルの外側クリックで閉じる
+for (const m of [els.inputModal, els.deleteModal, els.settingsModal]) {
+  m.addEventListener("click", e => { if (e.target === m) m.classList.add("hidden"); });
+}
+</script>
 </body>
 </html>
