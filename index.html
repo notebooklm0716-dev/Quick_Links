@@ -455,6 +455,7 @@ onAuthStateChanged(auth, u => {
   }
   // ログイン済み
   if (u.photoURL) els.avatar.src = u.photoURL;
+  els.avatar.title = u.displayName || u.email || ""; // ホバーでユーザー名表示（SharePod と同じ作法）
   els.acctAvatar.src = u.photoURL || "";
   els.acctName.textContent = u.displayName || "";
   els.acctMail.textContent = u.email || "";
