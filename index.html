@@ -421,8 +421,7 @@ function render() {
       <div class="item">
         <button class="item-main" data-open="${l.id}">
           <div class="item-title">${esc(l.title)}</div>
-          <div class="item-url">${esc(l.url)}</div>
-          ${(l.usageCount || l.usesFirebase) ? `<div class="item-count">${l.usageCount ? `開いた回数: ${l.usageCount}` : ""}${l.usesFirebase ? `<span class="badge">Firebase使用</span>` : ""}</div>` : ""}
+          ${l.usesFirebase ? `<div class="item-count"><span class="badge" style="margin-left:0;">Firebase使用</span></div>` : ""}
         </button>
         <div class="item-btns">
           ${l.codeUrl ? `<button class="icon-btn" data-code="${l.id}" title="コードURLを開く" aria-label="コードURLを開く">
